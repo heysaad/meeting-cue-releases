@@ -17,38 +17,39 @@ LATEST=$(curl -fsSL "https://api.github.com/repos/${OWNER}/${REPO}/releases/late
   -H "Accept: application/vnd.github.v3+json")
 VERSION=$(echo "$LATEST" | jq -r '.tag_name | ltrimstr("v")')
 
-ZIP="cue.${VERSION}.${ARCH}.zip"
-ZIP_URL="https://github.com/${OWNER}/${REPO}/releases/download/v${VERSION}/${ZIP}"
-SHA_URL="${ZIP_URL}.sha256"
+DMG="cue.${VERSION}.${ARCH}.dmg"
+DMG_URL="https://github.com/${OWNER}/${REPO}/releases/download/v${VERSION}/${DMG}"
+SHA_URL="${DMG_URL}.sha256"
 
 # Verify the asset exists
-HTTP_CODE=$(curl -fsSL -o /dev/null -w "%{http_code}" "$ZIP_URL")
+HTTP_CODE=$(curl -fsSL -o /dev/null -w "%{http_code}" "$DMG_URL")
 if [ "$HTTP_CODE" != "200" ]; then
-  echo "error: ${ZIP} not found (HTTP ${HTTP_CODE})" >&2
+  echo "error: ${DMG} not found (HTTP ${HTTP_CODE})" >&2
   exit 1
 fi
 
 TMPDIR="$(mktemp -d)"
 trap 'rm -rf "$TMPDIR"' EXIT
 
-echo "==> Downloading ${ZIP}..."
-curl -fSL -o "${TMPDIR}/${ZIP}" "$ZIP_URL"
+echo "==> Downloading ${DMG}..."
+curl -fSL -o "${TMPDIR}/${DMG}" "$DMG_URL"
 
 echo "==> Verifying checksum..."
 EXPECTED=$(curl -fSL "$SHA_URL" | awk '{print $1}')
-ACTUAL=$(shasum -a 256 "${TMPDIR}/${ZIP}" | awk '{print $1}')
+ACTUAL=$(shasum -a 256 "${TMPDIR}/${DMG}" | awk '{print $1}')
 if [ "$EXPECTED" != "$ACTUAL" ]; then
   echo "error: checksum mismatch (expected $EXPECTED, got $ACTUAL)" >&2
   exit 1
 fi
 
-echo "==> Extracting..."
-unzip -qo "${TMPDIR}/${ZIP}" -d "${TMPDIR}/extracted"
+echo "==> Mounting..."
+MOUNT="${TMPDIR}/mnt"
+hdiutil attach -nobrowse -readonly -quiet -mountpoint "$MOUNT" "${TMPDIR}/${DMG}" </dev/null
+trap 'hdiutil detach -quiet "$MOUNT" 2>/dev/null || true; rm -rf "$TMPDIR"' EXIT
 
-# Find the .app inside the extracted archive
-APP="$(find "${TMPDIR}/extracted" -maxdepth 2 -name '*.app' -type d | head -1)"
+APP="$(find "$MOUNT" -maxdepth 1 -name '*.app' -type d | head -1)"
 if [ -z "$APP" ]; then
-  echo "error: no .app found in archive" >&2
+  echo "error: no .app found in disk image" >&2
   exit 1
 fi
 

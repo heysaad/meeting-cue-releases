@@ -34,8 +34,8 @@ curl -fsSL https://raw.githubusercontent.com/heysaad/meetring-cue-releases/main/
 
 ### Manual install
 
-1. Download the `.zip` from the **[Releases page](https://github.com/heysaad/meetring-cue-releases/releases/latest)**.
-2. Unzip and move **cue.** to your **Applications** folder.
+1. Download the `.dmg` from the **[Releases page](https://github.com/heysaad/meetring-cue-releases/releases/latest)**.
+2. Open the disk image and drag **cue.** to your **Applications** folder.
 3. Launch cue. and allow microphone and system audio access when macOS asks.
 
 ### "cue. can't be opened" on first launch
@@ -48,10 +48,10 @@ xattr -dr com.apple.quarantine /Applications/cue..app
 
 ### Verify your download
 
-Each release includes a `.sha256` file next to the `.zip`:
+Each release includes a `.sha256` file next to the `.dmg`:
 
 ```sh
-shasum -a 256 -c cue.<version>.arm64.zip.sha256
+shasum -a 256 -c cue.<version>.arm64.dmg.sha256
 ```
 
 If the check fails, download the file again.
