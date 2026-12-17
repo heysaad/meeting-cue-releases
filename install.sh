@@ -58,6 +58,28 @@ if [ -d "/Applications/${APP_NAME}.app" ]; then
   rm -rf "/Applications/${APP_NAME}.app"
 fi
 
-cp -R "$APP" /Applications/
+cp -R "$APP" "/Applications/${APP_NAME}.app"
+APP_DIR="/Applications/${APP_NAME}.app"
+
+# Fix helper app names: Electron needs "Electron Helper.app", not "<AppName> Helper.app"
+FRAMEWORKS="${APP_DIR}/Contents/Frameworks"
+for helper in "$FRAMEWORKS"/*.app; do
+  [ -d "$helper" ] || continue
+  name=$(basename "$helper" .app)
+  case "$name" in
+    *" Helper"*)
+      if [[ "$name" != "Electron Helper"* ]]; then
+        new_name="Electron ${name#* }"
+        mv "$helper" "${FRAMEWORKS}/${new_name}.app"
+      fi
+      ;;
+  esac
+done
+# Fix icon path: app expects build/icon.png
+if [ -f "${APP_DIR}/Contents/Resources/icon.icns" ]; then
+  mkdir -p "${APP_DIR}/Contents/Resources/build"
+  sips -s format png "${APP_DIR}/Contents/Resources/icon.icns" \
+    --out "${APP_DIR}/Contents/Resources/build/icon.png" >/dev/null 2>&1
+fi
 
 echo "==> Done! Installed ${APP_NAME} v${VERSION} to /Applications."
