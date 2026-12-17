@@ -17,45 +17,38 @@ LATEST=$(curl -fsSL "https://api.github.com/repos/${OWNER}/${REPO}/releases/late
   -H "Accept: application/vnd.github.v3+json")
 VERSION=$(echo "$LATEST" | jq -r '.tag_name | ltrimstr("v")')
 
-DMG="cue.${VERSION}.${ARCH}.dmg"
-DMG_URL="https://github.com/${OWNER}/${REPO}/releases/download/v${VERSION}/${DMG}"
-SHA_URL="${DMG_URL}.sha256"
+ZIP="cue.${VERSION}.${ARCH}.zip"
+ZIP_URL="https://github.com/${OWNER}/${REPO}/releases/download/v${VERSION}/${ZIP}"
+SHA_URL="${ZIP_URL}.sha256"
 
 # Verify the asset exists
-HTTP_CODE=$(curl -fsSL -o /dev/null -w "%{http_code}" "$DMG_URL")
+HTTP_CODE=$(curl -fsSL -o /dev/null -w "%{http_code}" "$ZIP_URL")
 if [ "$HTTP_CODE" != "200" ]; then
-  echo "error: ${DMG} not found (HTTP ${HTTP_CODE})" >&2
+  echo "error: ${ZIP} not found (HTTP ${HTTP_CODE})" >&2
   exit 1
 fi
 
 TMPDIR="$(mktemp -d)"
 trap 'rm -rf "$TMPDIR"' EXIT
 
-echo "==> Downloading ${DMG}..."
-curl -fSL -o "${TMPDIR}/${DMG}" "$DMG_URL"
+echo "==> Downloading ${ZIP}..."
+curl -fSL -o "${TMPDIR}/${ZIP}" "$ZIP_URL"
 
 echo "==> Verifying checksum..."
 EXPECTED=$(curl -fSL "$SHA_URL" | awk '{print $1}')
-ACTUAL=$(shasum -a 256 "${TMPDIR}/${DMG}" | awk '{print $1}')
+ACTUAL=$(shasum -a 256 "${TMPDIR}/${ZIP}" | awk '{print $1}')
 if [ "$EXPECTED" != "$ACTUAL" ]; then
   echo "error: checksum mismatch (expected $EXPECTED, got $ACTUAL)" >&2
   exit 1
 fi
 
-echo "==> Mounting DMG..."
-MOUNT="$(hdiutil attach -nobrowse -plist "${TMPDIR}/${DMG}" 2>/dev/null | \
-  xmllint --xpath 'string(/plist/dict/array/dict/key[text="mount-point"]/following-sibling::string[1])' - 2>/dev/null)"
+echo "==> Extracting..."
+unzip -qo "${TMPDIR}/${ZIP}" -d "${TMPDIR}/extracted"
 
-if [ -z "$MOUNT" ]; then
-  echo "error: failed to mount DMG" >&2
-  exit 1
-fi
-
-# Find the .app inside the mounted DMG
-APP="$(find "$MOUNT" -maxdepth 2 -name '*.app' -type d | head -1)"
+# Find the .app inside the extracted archive
+APP="$(find "${TMPDIR}/extracted" -maxdepth 2 -name '*.app' -type d | head -1)"
 if [ -z "$APP" ]; then
-  echo "error: no .app found in DMG" >&2
-  hdiutil detach "$MOUNT" -quiet 2>/dev/null || true
+  echo "error: no .app found in archive" >&2
   exit 1
 fi
 
@@ -66,8 +59,5 @@ if [ -d "/Applications/${APP_NAME}.app" ]; then
 fi
 
 cp -R "$APP" /Applications/
-
-echo "==> Unmounting DMG..."
-hdiutil detach "$MOUNT" -quiet
 
 echo "==> Done! Installed ${APP_NAME} v${VERSION} to /Applications."
