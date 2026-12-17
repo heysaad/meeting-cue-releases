@@ -71,6 +71,10 @@ for helper in "$FRAMEWORKS"/*.app; do
       if [[ "$name" != "Electron Helper"* ]]; then
         new_name="Electron ${name#* }"
         mv "$helper" "${FRAMEWORKS}/${new_name}.app"
+        macos="${FRAMEWORKS}/${new_name}.app/Contents/MacOS"
+        mv "${macos}/${name}" "${macos}/${new_name}"
+        /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable ${new_name}" \
+          "${FRAMEWORKS}/${new_name}.app/Contents/Info.plist"
       fi
       ;;
   esac
