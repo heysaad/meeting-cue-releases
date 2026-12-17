@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/heysaad/meetring-cue-releases/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/heysaad/meetring-cue-releases?label=latest&color=black"></a>
+  <a href="https://github.com/heysaad/meeting-cue-releases/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/heysaad/meeting-cue-releases?label=latest&color=black"></a>
   <img alt="Platform" src="https://img.shields.io/badge/macOS-Apple%20Silicon-black">
 </p>
 
@@ -20,7 +20,7 @@ cue. listens to your meeting, transcribes it on your Mac, and runs several AI as
 
 ## Download
 
-Get the latest release from the **[Releases page](https://github.com/heysaad/meetring-cue-releases/releases/latest)**.
+Get the latest release from the **[Releases page](https://github.com/heysaad/meeting-cue-releases/releases/latest)**.
 
 **Requirements:** a Mac with Apple Silicon (M1 or later).
 
@@ -29,12 +29,12 @@ Get the latest release from the **[Releases page](https://github.com/heysaad/mee
 ### Quick install
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/heysaad/meetring-cue-releases/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/heysaad/meeting-cue-releases/main/install.sh | bash
 ```
 
 ### Manual install
 
-1. Download the `.dmg` from the **[Releases page](https://github.com/heysaad/meetring-cue-releases/releases/latest)**.
+1. Download the `.dmg` from the **[Releases page](https://github.com/heysaad/meeting-cue-releases/releases/latest)**.
 2. Open the disk image and drag **cue.** to your **Applications** folder.
 3. Launch cue. and allow microphone and system audio access when macOS asks.
 
@@ -70,7 +70,7 @@ Audio capture and transcription run on your device. Transcript text is sent only
 
 ## Feedback
 
-Found a bug or have an idea? [Open an issue](https://github.com/heysaad/meetring-cue-releases/issues).
+Found a bug or have an idea? [Open an issue](https://github.com/heysaad/meeting-cue-releases/issues).
 
 ## Licenses
 

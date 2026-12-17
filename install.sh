@@ -2,7 +2,7 @@
 set -euo pipefail
 
 OWNER="heysaad"
-REPO="meetring-cue-releases"
+REPO="meeting-cue-releases"
 APP_NAME="cue"
 
 ARCH="$(uname -m)"
