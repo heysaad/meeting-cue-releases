@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="0.1.0"
 OWNER="heysaad"
 REPO="meetring-cue-releases"
 APP_NAME="cue"
@@ -13,9 +12,22 @@ case "$ARCH" in
   *) echo "error: unsupported architecture: $ARCH" >&2; exit 1 ;;
 esac
 
+echo "==> Fetching latest release..."
+LATEST=$(curl -fsSL "https://api.github.com/repos/${OWNER}/${REPO}/releases/latest" \
+  -H "Accept: application/vnd.github.v3+json")
+VERSION=$(echo "$LATEST" | jq -r '.tag_name | ltrimstr("v")')
+
 DMG="cue.${VERSION}.${ARCH}.dmg"
 DMG_URL="https://github.com/${OWNER}/${REPO}/releases/download/v${VERSION}/${DMG}"
 SHA_URL="${DMG_URL}.sha256"
+
+# Verify the asset exists
+HTTP_CODE=$(curl -fsSL -o /dev/null -w "%{http_code}" "$DMG_URL")
+if [ "$HTTP_CODE" != "200" ]; then
+  echo "error: ${DMG} not found (HTTP ${HTTP_CODE})" >&2
+  exit 1
+fi
+
 TMPDIR="$(mktemp -d)"
 trap 'rm -rf "$TMPDIR"' EXIT
 
@@ -39,7 +51,7 @@ if [ -z "$MOUNT" ]; then
   exit 1
 fi
 
-# Find the .app inside the mounted DMG (could be at root or in a subfolder)
+# Find the .app inside the mounted DMG
 APP="$(find "$MOUNT" -maxdepth 2 -name '*.app' -type d | head -1)"
 if [ -z "$APP" ]; then
   echo "error: no .app found in DMG" >&2
@@ -58,4 +70,4 @@ cp -R "$APP" /Applications/
 echo "==> Unmounting DMG..."
 hdiutil detach "$MOUNT" -quiet
 
-echo "==> Done! Launch ${APP_NAME} from /Applications or Spotlight."
+echo "==> Done! Installed ${APP_NAME} v${VERSION} to /Applications."
